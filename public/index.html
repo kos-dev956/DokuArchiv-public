@@ -1,0 +1,1770 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DokuArchiv</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0f1117;
+      color: #e0e0e0;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #1a1d27;
+      border-bottom: 1px solid #2a2d3a;
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    header h1 {
+      font-size: 22px;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    header h1 span { color: #4a9eff; }
+
+    .stats-bar {
+      display: flex;
+      gap: 24px;
+      font-size: 13px;
+      color: #888;
+    }
+
+    .stats-bar .stat-val { color: #4a9eff; font-weight: 600; }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    /* Navigation Tabs */
+    .tabs {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 24px;
+      border-bottom: 1px solid #2a2d3a;
+      padding-bottom: 0;
+    }
+
+    .tab {
+      padding: 10px 20px;
+      background: none;
+      border: none;
+      color: #888;
+      font-size: 14px;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all 0.2s;
+    }
+
+    .tab:hover { color: #ccc; }
+    .tab.active { color: #4a9eff; border-bottom-color: #4a9eff; }
+
+    /* Panels */
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* ==================== UPLOAD BEREICH ==================== */
+    .drop-zone {
+      border: 2px dashed #3a3d4a;
+      border-radius: 12px;
+      padding: 60px 40px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s;
+      background: #1a1d27;
+      margin-bottom: 24px;
+    }
+
+    .drop-zone:hover, .drop-zone.dragover {
+      border-color: #4a9eff;
+      background: #1a2337;
+    }
+
+    .drop-zone-icon {
+      font-size: 48px;
+      margin-bottom: 16px;
+      opacity: 0.6;
+    }
+
+    .drop-zone h2 {
+      font-size: 18px;
+      margin-bottom: 8px;
+      color: #ccc;
+    }
+
+    .drop-zone p {
+      font-size: 13px;
+      color: #666;
+    }
+
+    .drop-zone input[type="file"] { display: none; }
+
+    /* Upload Queue */
+    .upload-queue {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .upload-item {
+      background: #1a1d27;
+      border: 1px solid #2a2d3a;
+      border-radius: 8px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .upload-item .file-icon { font-size: 28px; opacity: 0.7; }
+
+    .upload-item .file-info { flex: 1; }
+    .upload-item .file-name { font-size: 14px; font-weight: 500; }
+    .upload-item .file-size { font-size: 12px; color: #666; margin-top: 2px; }
+
+    .upload-item .file-status {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-weight: 500;
+    }
+
+    .status-uploading { background: #2a2d3a; color: #888; }
+    .status-done { background: #1a3a2a; color: #4ade80; }
+    .status-error { background: #3a1a1a; color: #f87171; }
+
+    /* ==================== ORDNERSTRUKTUR ==================== */
+    .tree {
+      background: #1a1d27;
+      border: 1px solid #2a2d3a;
+      border-radius: 8px;
+      padding: 16px;
+    }
+
+    .tree-item {
+      padding: 4px 0;
+    }
+
+    .tree-toggle {
+      background: none;
+      border: none;
+      color: #888;
+      cursor: pointer;
+      font-size: 12px;
+      width: 20px;
+      display: inline-block;
+      text-align: center;
+    }
+
+    .tree-toggle:hover { color: #fff; }
+
+    .tree-name {
+      font-size: 14px;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .tree-name:hover { background: #2a2d3a; }
+
+    .tree-name.root { color: #4a9eff; font-weight: 600; font-size: 15px; }
+    .tree-name.fahrzeug { color: #f59e0b; }
+
+    .tree-children {
+      margin-left: 20px;
+      display: none;
+    }
+
+    .tree-children.open { display: block; }
+
+    .tree-count {
+      font-size: 11px;
+      color: #555;
+      margin-left: 6px;
+    }
+
+    /* ==================== DOKUMENTE LISTE ==================== */
+    .doc-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .doc-item {
+      background: #1a1d27;
+      border: 1px solid #2a2d3a;
+      border-radius: 8px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+
+    .doc-item:hover { border-color: #4a9eff; }
+
+    .doc-icon { font-size: 24px; opacity: 0.7; }
+    .doc-info { flex: 1; }
+    .doc-name { font-size: 14px; font-weight: 500; }
+    .doc-meta { font-size: 12px; color: #666; margin-top: 2px; }
+    .doc-garantie {
+      font-size: 11px;
+      background: #1a3a2a;
+      padding: 3px 8px;
+      border-radius: 6px;
+      color: #4ade80;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .doc-garantie:hover { background: #2a4a3a; }
+
+    .doc-kategorie {
+      font-size: 11px;
+      background: #2a2d3a;
+      padding: 3px 8px;
+      border-radius: 6px;
+      color: #aaa;
+    }
+
+    .doc-status-badge {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-weight: 500;
+    }
+
+    .badge-neu { background: #2a2a1a; color: #fbbf24; }
+    .badge-geprueft { background: #1a3a2a; color: #4ade80; }
+    .badge-archiviert { background: #3a1a1a; color: #f87171; }
+
+    .btn-archiv {
+      background: none;
+      border: none;
+      color: #555;
+      font-size: 16px;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 4px;
+      transition: all 0.2s;
+    }
+
+    .btn-archiv:hover { color: #f87171; background: #3a1a1a; }
+
+    /* ==================== DASHBOARD ==================== */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .dash-card {
+      background: #1a1d27;
+      border: 1px solid #2a2d3a;
+      border-radius: 8px;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .dash-card .number {
+      font-size: 32px;
+      font-weight: 700;
+      color: #4a9eff;
+    }
+
+    .dash-card .label {
+      font-size: 13px;
+      color: #888;
+      margin-top: 4px;
+    }
+
+    /* ==================== SUCHE ==================== */
+    .search-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+
+    .search-bar input {
+      flex: 1;
+      background: #1a1d27;
+      border: 1px solid #2a2d3a;
+      border-radius: 8px;
+      padding: 10px 16px;
+      color: #e0e0e0;
+      font-size: 14px;
+    }
+
+    .search-bar input:focus {
+      outline: none;
+      border-color: #4a9eff;
+    }
+
+    .search-bar input::placeholder { color: #555; }
+
+    .btn {
+      background: #4a9eff;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 20px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      transition: background 0.2s;
+    }
+
+    .btn:hover { background: #3a8eef; }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: #555;
+    }
+
+    .empty-state p { margin-top: 8px; font-size: 14px; }
+
+    /* ==================== EDIT MODAL ==================== */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.7);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-overlay.open { display: flex; }
+
+    .modal {
+      background: #1a1d27;
+      border: 1px solid #2a2d3a;
+      border-radius: 12px;
+      padding: 24px;
+      width: 500px;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+
+    .modal h3 { margin-bottom: 16px; font-size: 16px; }
+
+    .modal label {
+      display: block;
+      font-size: 12px;
+      color: #888;
+      margin-top: 12px;
+      margin-bottom: 4px;
+    }
+
+    .modal input, .modal select {
+      width: 100%;
+      background: #0f1117;
+      border: 1px solid #2a2d3a;
+      border-radius: 6px;
+      padding: 8px 12px;
+      color: #e0e0e0;
+      font-size: 13px;
+    }
+
+    .modal input:focus, .modal select:focus {
+      outline: none;
+      border-color: #4a9eff;
+    }
+
+    .modal-buttons {
+      display: flex;
+      gap: 8px;
+      margin-top: 20px;
+      justify-content: flex-end;
+    }
+
+    .btn-cancel {
+      background: #2a2d3a;
+      color: #aaa;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 16px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .btn-edit {
+      background: none;
+      border: 1px solid #2a2d3a;
+      color: #888;
+      border-radius: 6px;
+      padding: 4px 10px;
+      cursor: pointer;
+      font-size: 11px;
+      transition: all 0.2s;
+    }
+
+    .btn-edit:hover { border-color: #4a9eff; color: #4a9eff; }
+
+    /* ==================== LABORWERTE ==================== */
+    .labor-chart-container {
+      background: #1a1d27;
+      border: 1px solid #2a2d3a;
+      border-radius: 8px;
+      padding: 20px;
+      position: relative;
+    }
+
+    .labor-chart-container h3 {
+      font-size: 16px;
+      margin-bottom: 4px;
+    }
+
+    .labor-chart-container .subtitle {
+      font-size: 12px;
+      color: #666;
+      margin-bottom: 16px;
+    }
+
+    .labor-canvas {
+      width: 100%;
+      cursor: crosshair;
+    }
+
+    .interpretation-box {
+      background: #1a1d27;
+      border: 1px solid #2a2d3a;
+      border-radius: 8px;
+      padding: 20px;
+    }
+
+    .interpretation-box h4 {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #666;
+      margin-bottom: 12px;
+    }
+
+    .interp-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .interp-optimal { background: #1a3a2a; color: #4ade80; border: 1px solid #2a5a3a; }
+    .interp-grenzwertig { background: #3a3a1a; color: #fbbf24; border: 1px solid #5a5a2a; }
+    .interp-kritisch { background: #3a1a1a; color: #f87171; border: 1px solid #5a2a2a; }
+
+    .interp-text { font-size: 14px; color: #ccc; line-height: 1.5; }
+
+    .labor-table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #1a1d27;
+      border: 1px solid #2a2d3a;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .labor-table th {
+      background: #22252f;
+      padding: 10px 14px;
+      text-align: left;
+      font-size: 12px;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .labor-table td {
+      padding: 10px 14px;
+      font-size: 13px;
+      border-top: 1px solid #2a2d3a;
+    }
+
+    .labor-table tr:hover { background: #22252f; }
+
+    .wert-optimal { color: #4ade80; }
+    .wert-grenzwertig { color: #fbbf24; }
+    .wert-kritisch { color: #f87171; }
+
+    .status-analyzing { background: #1a2a3a; color: #4a9eff; }
+
+    /* Person Switch */
+    .person-switch {
+      display: flex;
+      background: #0f1117;
+      border-radius: 8px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .person-btn {
+      padding: 6px 16px;
+      border: none;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      background: transparent;
+      color: #666;
+      transition: all 0.2s;
+    }
+
+    .person-btn:hover { color: #aaa; }
+
+    .person-btn.active {
+      background: #4a9eff;
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Doku<span>Archiv</span></h1>
+  <div style="display:flex; align-items:center; gap:16px;">
+    <div class="person-switch">
+      <button class="person-btn active" data-person="alex" onclick="switchPerson('alex')">Alexo</button>
+      <button class="person-btn" data-person="frau" onclick="switchPerson('frau')">Ellana</button>
+      <button class="person-btn" data-person="firma" onclick="switchPerson('firma')">Firma</button>
+    </div>
+    <div class="stats-bar" id="statsBar">
+      <div>Dokumente: <span class="stat-val" id="statTotal">0</span></div>
+      <div>Neu: <span class="stat-val" id="statNeu">0</span></div>
+      <div>Kategorien: <span class="stat-val" id="statKat">0</span></div>
+      <div>Zuordnungen: <span class="stat-val" id="statZuord">0</span></div>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <div class="tabs">
+    <button class="tab active" data-panel="upload">Dokument einwerfen</button>
+    <button class="tab" data-panel="dokumente">Dokumente</button>
+    <button class="tab" data-panel="ordner">Ordnerstruktur</button>
+    <button class="tab" data-panel="labor">Laborwerte</button>
+    <button class="tab" data-panel="befunde">Befunde</button>
+    <button class="tab" data-panel="garantien">Garantien</button>
+    <button class="tab" data-panel="archiv">Archiv</button>
+    <button class="tab" data-panel="dashboard">Dashboard</button>
+  </div>
+
+  <!-- UPLOAD -->
+  <div class="panel active" id="panel-upload">
+    <div class="drop-zone" id="dropZone">
+      <div class="drop-zone-icon">+</div>
+      <h2>Dokument hier reinziehen</h2>
+      <p>PDF, JPG, PNG, TIFF — oder klicken zum Auswählen</p>
+      <input type="file" id="fileInput" accept=".pdf,.jpg,.jpeg,.png,.tiff,.bmp,.webp" multiple>
+    </div>
+    <div class="upload-queue" id="uploadQueue"></div>
+  </div>
+
+  <!-- DOKUMENTE -->
+  <div class="panel" id="panel-dokumente">
+    <div class="search-bar">
+      <input type="text" id="searchInput" placeholder="Suchen... (z.B. BMW, Supplies24, Arztrechnung)">
+      <button class="btn" onclick="sucheDokumente()">Suchen</button>
+    </div>
+    <div class="doc-list" id="docList">
+      <div class="empty-state">
+        <div style="font-size:36px; opacity:0.3">Noch keine Dokumente</div>
+        <p>Wirf dein erstes Dokument im Upload-Bereich ein</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ORDNERSTRUKTUR -->
+  <div class="panel" id="panel-ordner">
+    <div style="display:flex; gap:16px;">
+      <div class="tree" id="treeView" style="min-width:350px; max-width:400px; max-height:80vh; overflow-y:auto;">Lade...</div>
+      <div id="ordnerDokumente" style="flex:1;">
+        <div class="empty-state">
+          <div style="font-size:36px; opacity:0.3">Ordner auswählen</div>
+          <p>Klicke links auf einen Ordner um die Dokumente zu sehen</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LABORWERTE -->
+  <div class="panel" id="panel-labor">
+    <div style="display:flex; gap:12px; margin-bottom:24px; align-items:center;">
+      <button class="btn" id="btnAlleWerte" onclick="zeigeAlleWerte()" style="background:#2a2d3a;">Alle Werte anzeigen</button>
+      <select id="laborSelect" style="background:#1a1d27; border:1px solid #2a2d3a; border-radius:8px; padding:10px 16px; color:#e0e0e0; font-size:14px; min-width:250px;">
+        <option value="">Einzelnen Blutwert auswählen...</option>
+      </select>
+      <span style="color:#666; font-size:13px;" id="laborInfo"></span>
+    </div>
+    <div id="laborAlleWerte"></div>
+    <div id="laborEinzel">
+      <div id="laborChart" style="margin-bottom:24px;"></div>
+      <div id="laborInterpretation"></div>
+      <div id="laborTabelle" style="margin-top:24px;"></div>
+    </div>
+  </div>
+
+  <!-- BEFUNDE -->
+  <div class="panel" id="panel-befunde">
+    <div id="befundeList"></div>
+  </div>
+
+  <!-- GARANTIEN -->
+  <div class="panel" id="panel-garantien">
+    <div id="garantienList"></div>
+  </div>
+
+  <!-- ARCHIV -->
+  <div class="panel" id="panel-archiv">
+    <div id="archivList"></div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="panel" id="panel-dashboard">
+    <div class="dashboard-grid" id="dashboardGrid">
+      <div class="dash-card"><div class="number" id="dashTotal">0</div><div class="label">Dokumente</div></div>
+      <div class="dash-card"><div class="number" id="dashLabor">0</div><div class="label">Laborwerte</div></div>
+      <div class="dash-card"><div class="number" id="dashAuffaellig">0</div><div class="label">Auffällige Werte</div></div>
+      <div class="dash-card"><div class="number" id="dashNeu">0</div><div class="label">Neue (ungeprüft)</div></div>
+      <div class="dash-card"><div class="number" id="dashKat">0</div><div class="label">Kategorien</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal">
+    <h3 id="editTitle">Dokument bearbeiten</h3>
+    <input type="hidden" id="editId">
+
+    <label>Person</label>
+    <select id="editPerson">
+      <option value="alex">Alexo</option>
+      <option value="frau">Ellana</option>
+      <option value="firma">Firma</option>
+    </select>
+
+    <label>Kategorie</label>
+    <select id="editKategorie"></select>
+
+    <label>Absender</label>
+    <input type="text" id="editAbsender">
+
+    <label>Datum</label>
+    <input type="date" id="editDatum">
+
+    <label>Betrag (EUR)</label>
+    <input type="number" step="0.01" id="editBetrag">
+
+    <label>Typ</label>
+    <select id="editTyp">
+      <option value="rechnung">Rechnung</option>
+      <option value="laborwerte">Laborwerte</option>
+      <option value="arztrechnung">Arztrechnung</option>
+      <option value="vertrag">Vertrag</option>
+      <option value="police">Police</option>
+      <option value="kaufvertrag">Kaufvertrag</option>
+      <option value="inspektion">Inspektion</option>
+      <option value="garantie">Garantie</option>
+      <option value="rezept">Rezept</option>
+      <option value="sonstiges">Sonstiges</option>
+    </select>
+
+    <label>Beschreibung</label>
+    <input type="text" id="editBeschreibung">
+
+    <div class="modal-buttons">
+      <button class="btn-cancel" onclick="closeEdit()">Abbrechen</button>
+      <button class="btn" onclick="saveEdit()">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== PERSON ====================
+let currentPerson = 'alex';
+
+function switchPerson(person) {
+  currentPerson = person;
+  document.querySelectorAll('.person-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector(`.person-btn[data-person="${person}"]`).classList.add('active');
+
+  // Laborwerte komplett zurücksetzen
+  document.getElementById('laborChart').innerHTML = '';
+  document.getElementById('laborInterpretation').innerHTML = '';
+  document.getElementById('laborTabelle').innerHTML = '';
+  document.getElementById('laborAlleWerte').innerHTML = '';
+  document.getElementById('laborEinzel').style.display = 'block';
+  document.getElementById('laborInfo').textContent = '';
+  document.getElementById('btnAlleWerte').style.background = '#2a2d3a';
+
+  // Aktives Panel neu laden
+  const activeTab = document.querySelector('.tab.active');
+  if (activeTab) {
+    const panel = activeTab.dataset.panel;
+    if (panel === 'dokumente') ladeDokumente();
+    if (panel === 'labor') ladeLabor();
+    if (panel === 'befunde') ladeBefunde();
+    if (panel === 'garantien') ladeGarantien();
+    if (panel === 'dashboard') ladeStats();
+  }
+  ladeStats();
+}
+
+// Tab wechseln (auch aus Dokument-Liste aufrufbar)
+function switchTab(panel) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  const tab = document.querySelector(`.tab[data-panel="${panel}"]`);
+  if (tab) tab.classList.add('active');
+  document.getElementById('panel-' + panel).classList.add('active');
+  if (panel === 'garantien') ladeGarantien();
+}
+
+// ==================== TABS ====================
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('panel-' + tab.dataset.panel).classList.add('active');
+
+    if (tab.dataset.panel === 'ordner') ladeOrdner();
+    if (tab.dataset.panel === 'dokumente') ladeDokumente();
+    if (tab.dataset.panel === 'labor') ladeLabor();
+    if (tab.dataset.panel === 'befunde') ladeBefunde();
+    if (tab.dataset.panel === 'garantien') ladeGarantien();
+    if (tab.dataset.panel === 'archiv') ladeArchiv();
+    if (tab.dataset.panel === 'dashboard') ladeStats();
+  });
+});
+
+// ==================== DRAG & DROP ====================
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+
+dropZone.addEventListener('click', () => fileInput.click());
+
+dropZone.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  dropZone.classList.add('dragover');
+});
+
+dropZone.addEventListener('dragleave', () => {
+  dropZone.classList.remove('dragover');
+});
+
+dropZone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  dropZone.classList.remove('dragover');
+  handleFiles(e.dataTransfer.files);
+});
+
+fileInput.addEventListener('change', (e) => {
+  handleFiles(e.target.files);
+  fileInput.value = '';
+});
+
+function handleFiles(files) {
+  Array.from(files).forEach(file => uploadFile(file));
+}
+
+async function uploadFile(file) {
+  const queue = document.getElementById('uploadQueue');
+  const ext = file.name.split('.').pop().toLowerCase();
+  const icon = ext === 'pdf' ? '\u{1F4C4}' : '\u{1F5BC}';
+  const size = file.size > 1024*1024
+    ? (file.size/1024/1024).toFixed(1) + ' MB'
+    : (file.size/1024).toFixed(0) + ' KB';
+
+  const item = document.createElement('div');
+  item.className = 'upload-item';
+  item.innerHTML = `
+    <div class="file-icon">${icon}</div>
+    <div class="file-info">
+      <div class="file-name">${file.name}</div>
+      <div class="file-size">${size}</div>
+    </div>
+    <div class="file-status status-uploading">Hochladen...</div>
+  `;
+  queue.prepend(item);
+
+  const formData = new FormData();
+  formData.append('datei', file);
+
+  try {
+    const res = await fetch('/api/dokumente/upload', { method: 'POST', body: formData });
+    const data = await res.json();
+
+    if (res.ok) {
+      item.querySelector('.file-status').className = 'file-status status-analyzing';
+      item.querySelector('.file-status').textContent = 'KI analysiert...';
+
+      // Automatische KI-Analyse
+      try {
+        const analyzeRes = await fetch(`/api/dokumente/${data.id}/analyze`, { method: 'POST' });
+        const analyzeData = await analyzeRes.json();
+
+        if (analyzeRes.ok) {
+          const r = analyzeData.result;
+          item.querySelector('.file-status').className = 'file-status status-done';
+          item.querySelector('.file-status').textContent = `Erkannt: ${r.typ || 'Dokument'} | ${r.absender || '?'} | ${r.kategorie_id ? 'Eingeordnet' : '?'}`;
+
+          // Details anzeigen
+          const details = document.createElement('div');
+          details.style.cssText = 'font-size:12px; color:#888; margin-top:8px; padding-left:44px;';
+          details.innerHTML = `
+            ${r.beschreibung ? `<div>${r.beschreibung}</div>` : ''}
+            ${r.betrag ? `<div>Betrag: ${r.betrag.toFixed(2)} EUR</div>` : ''}
+            ${r.laborwerte && r.laborwerte.length > 0 ? `<div style="color:#4a9eff">${r.laborwerte.length} Laborwerte extrahiert${analyzeData.skippedDupes ? ` (${analyzeData.skippedDupes} Duplikate übersprungen)` : ''}</div>` : ''}
+            <div style="color:#555; margin-top:4px;">Tokens: ${analyzeData.usage.input_tokens} in / ${analyzeData.usage.output_tokens} out</div>
+          `;
+          item.appendChild(details);
+        } else {
+          throw new Error(analyzeData.error);
+        }
+      } catch (analyzeErr) {
+        item.querySelector('.file-status').className = 'file-status status-done';
+        item.querySelector('.file-status').textContent = 'Hochgeladen (Analyse fehlgeschlagen: ' + analyzeErr.message + ')';
+      }
+    } else {
+      throw new Error(data.error);
+    }
+  } catch (err) {
+    item.querySelector('.file-status').className = 'file-status status-error';
+    item.querySelector('.file-status').textContent = 'Fehler: ' + err.message;
+  }
+
+  ladeStats();
+}
+
+// ==================== ORDNERSTRUKTUR ====================
+async function ladeOrdner() {
+  const res = await fetch('/api/kategorien/baum');
+  const baum = await res.json();
+  document.getElementById('treeView').innerHTML = renderBaum(baum);
+}
+
+function renderBaum(nodes, depth = 0) {
+  return nodes.map(node => {
+    const hasChildren = node.children && node.children.length > 0;
+    const isRoot = !node.parent_id;
+    const nameClass = isRoot ? 'root' : (node.typ === 'fahrzeug' ? 'fahrzeug' : '');
+    const open = depth < 1 ? 'open' : '';
+
+    return `
+      <div class="tree-item">
+        ${hasChildren
+          ? `<button class="tree-toggle" onclick="this.nextElementSibling.nextElementSibling.classList.toggle('open'); this.textContent = this.textContent === '+' ? '-' : '+';">${open ? '-' : '+'}</button>`
+          : '<span class="tree-toggle"></span>'}
+        <span class="tree-name ${nameClass}" onclick="zeigeOrdnerDokumente(${node.id}, '${node.pfad.replace(/'/g, "\\'")}'); event.stopPropagation();">${node.name}${node.doc_count > 0 ? ` <span class="tree-count">(${node.doc_count})</span>` : ''}</span>
+        ${hasChildren ? `<div class="tree-children ${open}">${renderBaum(node.children, depth + 1)}</div>` : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+// ==================== ORDNER-DOKUMENTE ====================
+async function zeigeOrdnerDokumente(katId, pfad) {
+  // Aktiven Ordner markieren
+  document.querySelectorAll('.tree-name').forEach(n => n.style.background = '');
+  event.target.style.background = '#2a3a4a';
+
+  const res = await fetch(`/api/dokumente/kategorie/${katId}`);
+  const docs = await res.json();
+  const container = document.getElementById('ordnerDokumente');
+
+  if (docs.length === 0) {
+    container.innerHTML = `
+      <div style="margin-bottom:12px; color:#4a9eff; font-size:14px; font-weight:600;">${pfad}</div>
+      <div class="empty-state">
+        <div style="font-size:24px; opacity:0.3">Keine Dokumente</div>
+        <p>In diesem Ordner sind noch keine Dokumente abgelegt</p>
+      </div>`;
+    return;
+  }
+
+  container.innerHTML = `
+    <div style="margin-bottom:12px; color:#4a9eff; font-size:14px; font-weight:600;">${pfad}</div>
+    <div style="color:#666; font-size:12px; margin-bottom:12px;">${docs.length} Dokument${docs.length > 1 ? 'e' : ''}</div>
+    <div class="doc-list">
+      ${docs.map(doc => {
+        const icon = doc.dateiname.endsWith('.pdf') ? '\u{1F4C4}' : '\u{1F5BC}';
+        const datum = doc.datum ? doc.datum.split('-').reverse().join('.') : '';
+        return `
+          <div class="doc-item" onclick="window.open('/api/dokumente/${doc.id}/datei')">
+            <div class="doc-icon">${icon}</div>
+            <div class="doc-info">
+              <div class="doc-name">${doc.dateiname}</div>
+              <div class="doc-meta">${doc.absender || ''} ${datum ? '| ' + datum : ''} ${doc.betrag ? '| ' + doc.betrag.toFixed(2) + ' EUR' : ''}</div>
+            </div>
+            ${doc.garantie_bis ? `<div class="doc-garantie" onclick="event.stopPropagation(); switchTab('garantien');" title="${doc.garantie_geraet || ''}">Garantie bis ${doc.garantie_bis.split('-').reverse().join('.')}${new Date(doc.garantie_bis) < new Date() ? ' (abgelaufen)' : ''}</div>` : ''}
+            ${doc.kategorie_name ? `<div class="doc-kategorie">${doc.kategorie_name}</div>` : ''}
+            <button class="btn-archiv" onclick="event.stopPropagation(); archivieren(${doc.id}, '${(doc.dateiname || '').replace(/'/g, "\\'")}');" title="Archivieren">✕</button>
+          </div>`;
+      }).join('')}
+    </div>
+  `;
+}
+
+// ==================== DOKUMENTE ====================
+async function ladeDokumente(suche = '') {
+  let url = suche ? `/api/dokumente?suche=${encodeURIComponent(suche)}` : `/api/dokumente?person=${currentPerson}&limit=20`;
+  const res = await fetch(url);
+  const docs = await res.json();
+  const list = document.getElementById('docList');
+
+  if (docs.length === 0) {
+    list.innerHTML = `<div class="empty-state">
+      <div style="font-size:36px; opacity:0.3">${suche ? 'Keine Treffer' : 'Noch keine Dokumente'}</div>
+      <p>${suche ? 'Versuch einen anderen Suchbegriff' : 'Wirf dein erstes Dokument im Upload-Bereich ein'}</p>
+    </div>`;
+    return;
+  }
+
+  list.innerHTML = docs.map(doc => {
+    const icon = doc.dateiname.endsWith('.pdf') ? '\u{1F4C4}' : '\u{1F5BC}';
+    const statusClass = doc.status === 'neu' ? 'badge-neu' : (doc.status === 'archiviert' ? 'badge-archiviert' : 'badge-geprueft');
+    return `
+      <div class="doc-item" onclick="window.open('/api/dokumente/${doc.id}/datei')">
+        <div class="doc-icon">${icon}</div>
+        <div class="doc-info">
+          <div class="doc-name">${doc.dateiname || doc.dateiname_original}</div>
+          <div class="doc-meta">${doc.absender || 'Unbekannt'} ${doc.datum ? '| ' + doc.datum : ''} ${doc.betrag ? '| ' + doc.betrag.toFixed(2) + ' EUR' : ''}</div>
+        </div>
+        ${doc.garantie_bis ? `<div class="doc-garantie" onclick="event.stopPropagation(); switchTab('garantien');" title="${doc.garantie_geraet || ''}">Garantie bis ${doc.garantie_bis.split('-').reverse().join('.')}${new Date(doc.garantie_bis) < new Date() ? ' (abgelaufen)' : ''}</div>` : ''}
+        ${doc.kategorie_pfad ? `<div class="doc-kategorie">${doc.kategorie_pfad}</div>` : ''}
+        ${doc.status === 'neu' ? `<button class="btn-edit" style="background:#2a2a1a;color:#fbbf24;" onclick="event.stopPropagation(); analyseStarten(${doc.id});">Analysieren</button>` : ''}
+        <button class="btn-edit" onclick="openEdit(${doc.id}); event.stopPropagation();">Bearbeiten</button>
+        <div class="doc-status-badge ${statusClass}">${doc.status}</div>
+        <button class="btn-archiv" onclick="event.stopPropagation(); archivieren(${doc.id}, '${(doc.dateiname || '').replace(/'/g, "\\'")}');" title="Archivieren">✕</button>
+      </div>
+    `;
+  }).join('');
+}
+
+// ==================== EDIT MODAL ====================
+let alleKategorien = [];
+
+async function openEdit(docId) {
+  // Kategorien laden falls noch nicht da
+  if (alleKategorien.length === 0) {
+    const res = await fetch('/api/kategorien');
+    alleKategorien = await res.json();
+    const select = document.getElementById('editKategorie');
+    select.innerHTML = '<option value="">— Keine —</option>';
+    alleKategorien.forEach(k => {
+      const opt = document.createElement('option');
+      opt.value = k.id;
+      opt.textContent = k.pfad;
+      select.appendChild(opt);
+    });
+  }
+
+  // Dokument laden
+  const res = await fetch(`/api/dokumente?suche=`);
+  const docs = await res.json();
+  const doc = docs.find(d => d.id === docId);
+  if (!doc) return;
+
+  document.getElementById('editId').value = doc.id;
+  document.getElementById('editTitle').textContent = doc.dateiname;
+  document.getElementById('editPerson').value = doc.person || 'alex';
+  document.getElementById('editKategorie').value = doc.kategorie_id || '';
+  document.getElementById('editAbsender').value = doc.absender || '';
+  document.getElementById('editDatum').value = doc.datum || '';
+  document.getElementById('editBetrag').value = doc.betrag || '';
+  document.getElementById('editTyp').value = doc.typ || 'sonstiges';
+  document.getElementById('editBeschreibung').value = doc.beschreibung || '';
+
+  document.getElementById('editModal').classList.add('open');
+}
+
+function closeEdit() {
+  document.getElementById('editModal').classList.remove('open');
+}
+
+async function saveEdit() {
+  const id = document.getElementById('editId').value;
+  const data = {
+    person: document.getElementById('editPerson').value,
+    kategorie_id: document.getElementById('editKategorie').value || null,
+    absender: document.getElementById('editAbsender').value,
+    datum: document.getElementById('editDatum').value,
+    betrag: parseFloat(document.getElementById('editBetrag').value) || null,
+    typ: document.getElementById('editTyp').value,
+    beschreibung: document.getElementById('editBeschreibung').value,
+    status: 'geprueft'
+  };
+
+  await fetch(`/api/dokumente/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  });
+
+  closeEdit();
+  ladeDokumente();
+  ladeStats();
+}
+
+// Modal schließen bei Escape oder Klick außerhalb
+document.getElementById('editModal').addEventListener('click', (e) => {
+  if (e.target === document.getElementById('editModal')) closeEdit();
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeEdit(); });
+
+function sucheDokumente() {
+  const suche = document.getElementById('searchInput').value;
+  ladeDokumente(suche);
+}
+
+document.getElementById('searchInput').addEventListener('keypress', (e) => {
+  if (e.key === 'Enter') sucheDokumente();
+});
+
+// ==================== STATS ====================
+async function ladeStats() {
+  const res = await fetch(`/api/stats?person=${currentPerson}`);
+  const s = await res.json();
+
+  document.getElementById('statTotal').textContent = s.total;
+  document.getElementById('statNeu').textContent = s.neu;
+  document.getElementById('statKat').textContent = s.kategorien;
+  document.getElementById('statZuord').textContent = s.zuordnungen;
+
+  document.getElementById('dashTotal').textContent = s.total;
+  document.getElementById('dashLabor').textContent = s.laborwerte;
+  document.getElementById('dashAuffaellig').textContent = s.auffaellig;
+  document.getElementById('dashNeu').textContent = s.neu;
+  document.getElementById('dashKat').textContent = s.kategorien;
+}
+
+// ==================== GARANTIEN ====================
+async function ladeGarantien() {
+  const res = await fetch(`/api/garantien?person=${currentPerson}`);
+  const garantien = await res.json();
+  const container = document.getElementById('garantienList');
+
+  if (garantien.length === 0) {
+    container.innerHTML = `<div class="empty-state">
+      <div style="font-size:36px; opacity:0.3">Keine Garantien</div>
+      <p>Lade einen Kaufbeleg hoch — Garantien werden automatisch erkannt</p>
+    </div>`;
+    return;
+  }
+
+  const heute = new Date();
+
+  container.innerHTML = `
+    <table class="labor-table">
+      <thead><tr>
+        <th>Status</th>
+        <th>Gerät</th>
+        <th>Händler</th>
+        <th>Kaufdatum</th>
+        <th>Garantie bis</th>
+        <th>Verbleibend</th>
+        <th>Beleg</th>
+      </tr></thead>
+      <tbody>
+        ${garantien.map(g => {
+          const kaufDatum = g.kaufdatum ? g.kaufdatum.split('-').reverse().join('.') : '?';
+          const bisDatum = g.garantie_bis ? g.garantie_bis.split('-').reverse().join('.') : 'Unbekannt';
+
+          let status = '', statusClass = '', verbleibend = '';
+          if (g.garantie_bis) {
+            const bis = new Date(g.garantie_bis);
+            const diffTage = Math.ceil((bis - heute) / (1000 * 60 * 60 * 24));
+
+            if (diffTage < 0) {
+              status = 'ABGELAUFEN';
+              statusClass = 'wert-kritisch';
+              verbleibend = 'Abgelaufen';
+            } else if (diffTage <= 90) {
+              status = 'BALD';
+              statusClass = 'wert-grenzwertig';
+              verbleibend = diffTage + ' Tage';
+            } else {
+              status = 'AKTIV';
+              statusClass = 'wert-optimal';
+              const monate = Math.floor(diffTage / 30);
+              verbleibend = monate > 0 ? monate + ' Monate' : diffTage + ' Tage';
+            }
+          } else {
+            status = '?';
+            statusClass = '';
+            verbleibend = '—';
+          }
+
+          return `<tr>
+            <td><span class="interp-badge ${statusClass === 'wert-kritisch' ? 'interp-kritisch' : statusClass === 'wert-grenzwertig' ? 'interp-grenzwertig' : 'interp-optimal'}" style="font-size:10px; padding:2px 8px;">${status}</span></td>
+            <td style="font-weight:600;">${g.geraet}</td>
+            <td>${g.haendler || '?'}</td>
+            <td>${kaufDatum}</td>
+            <td>${bisDatum}</td>
+            <td class="${statusClass}" style="font-weight:600;">${verbleibend}</td>
+            <td>${g.dokument_id ? `<a href="/api/dokumente/${g.dokument_id}/datei" target="_blank" style="color:#4a9eff; text-decoration:none;">Beleg</a>` : ''}</td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+// ==================== BEFUNDE ====================
+async function ladeBefunde() {
+  const res = await fetch(`/api/befunde?person=${currentPerson}`);
+  const befunde = await res.json();
+  const container = document.getElementById('befundeList');
+
+  if (befunde.length === 0) {
+    container.innerHTML = `<div class="empty-state">
+      <div style="font-size:36px; opacity:0.3">Keine Befunde</div>
+      <p>Lade einen Laborbefund hoch</p>
+    </div>`;
+    return;
+  }
+
+  container.innerHTML = `
+    <table class="labor-table">
+      <thead><tr>
+        <th>Datum</th>
+        <th>Arzt / Labor</th>
+        <th>Beschreibung</th>
+        <th>Werte</th>
+        <th>Auffällig</th>
+        <th>PDF</th>
+      </tr></thead>
+      <tbody>
+        ${befunde.map(b => {
+          const datum = b.datum ? b.datum.split('-').reverse().join('.') : '?';
+          const auffClass = b.auffaellig_count > 0 ? 'wert-kritisch' : 'wert-optimal';
+          return `<tr>
+            <td style="white-space:nowrap; font-weight:600;">${datum}</td>
+            <td>${b.absender || '?'}</td>
+            <td style="font-size:12px; color:#aaa;">${b.beschreibung || ''}</td>
+            <td style="text-align:center;"><span style="color:#4a9eff; font-weight:600;">${b.laborwerte_count}</span></td>
+            <td style="text-align:center;"><span class="${auffClass}" style="font-weight:600;">${b.auffaellig_count || 0}</span></td>
+            <td><a href="/api/dokumente/${b.id}/datei" target="_blank" style="color:#4a9eff; text-decoration:none;">Ansehen</a></td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>
+    <div style="margin-top:16px; color:#666; font-size:13px;">
+      ${befunde.length} Befunde | ${befunde.reduce((s, b) => s + b.laborwerte_count, 0)} Laborwerte gesamt | ${befunde.reduce((s, b) => s + (b.auffaellig_count || 0), 0)} auffällige Werte
+    </div>
+  `;
+}
+
+// ==================== LABORWERTE ====================
+async function ladeLabor() {
+  const res = await fetch(`/api/laborwerte/namen?person=${currentPerson}`);
+  const namen = await res.json();
+  const select = document.getElementById('laborSelect');
+
+  // Gruppen laden
+  const refRes = await fetch('/api/laborwerte/referenz');
+  const referenz = await refRes.json();
+
+  // Nach Gruppen sortieren
+  const gruppen = {};
+  namen.forEach(name => {
+    const ref = referenz[name];
+    const gruppe = ref ? ref.gruppe : 'Sonstige';
+    if (!gruppen[gruppe]) gruppen[gruppe] = [];
+    gruppen[gruppe].push(name);
+  });
+
+  select.innerHTML = '<option value="">Blutwert auswählen...</option>';
+  Object.entries(gruppen).forEach(([gruppe, werte]) => {
+    const optgroup = document.createElement('optgroup');
+    optgroup.label = gruppe;
+    werte.forEach(w => {
+      const opt = document.createElement('option');
+      opt.value = w;
+      opt.textContent = w;
+      optgroup.appendChild(opt);
+    });
+    select.appendChild(optgroup);
+  });
+
+  if (namen.length === 0) {
+    document.getElementById('laborChart').innerHTML = `<div class="empty-state">
+      <div style="font-size:36px; opacity:0.3">Keine Laborwerte</div>
+      <p>Lade einen Laborbefund hoch — die Werte werden automatisch extrahiert</p>
+    </div>`;
+  }
+}
+
+document.getElementById('laborSelect').addEventListener('change', async (e) => {
+  if (!e.target.value) return;
+  document.getElementById('laborAlleWerte').innerHTML = '';
+  document.getElementById('laborEinzel').style.display = 'block';
+  document.getElementById('btnAlleWerte').style.background = '#2a2d3a';
+  await zeigeVerlauf(e.target.value);
+});
+
+async function zeigeAlleWerte() {
+  const res = await fetch(`/api/laborwerte/namen?person=${currentPerson}`);
+  const namen = await res.json();
+  if (namen.length === 0) return;
+
+  document.getElementById('laborEinzel').style.display = 'none';
+  document.getElementById('laborSelect').value = '';
+  document.getElementById('laborInfo').textContent = '';
+  document.getElementById('btnAlleWerte').style.background = '#4a9eff';
+
+  const container = document.getElementById('laborAlleWerte');
+  container.innerHTML = '<div style="color:#888; margin-bottom:16px;">Lade alle Werte...</div>';
+
+  // Referenzen laden
+  const refRes = await fetch('/api/laborwerte/referenz');
+  const alleReferenzen = await refRes.json();
+
+  // Nach Gruppen sortieren
+  const gruppen = {};
+  for (const name of namen) {
+    const verlaufRes = await fetch(`/api/laborwerte/verlauf/${encodeURIComponent(name)}?person=${currentPerson}`);
+    const { werte, referenz } = await verlaufRes.json();
+    const gruppe = referenz ? referenz.gruppe : 'Sonstige';
+    if (!gruppen[gruppe]) gruppen[gruppe] = [];
+    gruppen[gruppe].push({ name, werte, referenz });
+  }
+
+  let html = '';
+  for (const [gruppe, items] of Object.entries(gruppen)) {
+    html += `<h3 style="color:#4a9eff; margin:24px 0 12px; font-size:16px; border-bottom:1px solid #2a2d3a; padding-bottom:8px;">${gruppe}</h3>`;
+    html += '<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(500px, 1fr)); gap:16px;">';
+
+    for (const item of items) {
+      const letzterWert = item.werte.length > 0 ? parseFloat(item.werte[item.werte.length - 1].ergebnis) : null;
+      let zone = 'optimal', zoneClass = 'wert-optimal', zoneBadge = 'interp-optimal', zoneText = 'OK';
+
+      if (letzterWert !== null && item.referenz) {
+        const z = item.referenz.zonen;
+        if (letzterWert >= z.kritisch_hoch || (z.kritisch_tief > 0 && letzterWert <= z.kritisch_tief)) {
+          zone = 'kritisch'; zoneClass = 'wert-kritisch'; zoneBadge = 'interp-kritisch'; zoneText = 'KRITISCH';
+        } else if (letzterWert > z.grenz_hoch || (z.grenz_tief > 0 && letzterWert < z.grenz_tief)) {
+          zone = 'grenzwertig'; zoneClass = 'wert-grenzwertig'; zoneBadge = 'interp-grenzwertig'; zoneText = 'GRENZWERTIG';
+        }
+      }
+
+      const canvasId = `miniCanvas_${item.name.replace(/[^a-zA-Z0-9]/g, '_')}`;
+
+      html += `
+        <div class="labor-chart-container" style="cursor:pointer;" onclick="document.getElementById('laborSelect').value='${item.name}'; document.getElementById('laborSelect').dispatchEvent(new Event('change'));">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <h3 style="font-size:14px;">${item.name}</h3>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span class="${zoneClass}" style="font-weight:600; font-size:18px;">${letzterWert !== null ? letzterWert : '–'}</span>
+              <span style="font-size:11px; color:#666;">${item.referenz ? item.referenz.einheit : ''}</span>
+              <span class="interp-badge ${zoneBadge}" style="font-size:10px; padding:2px 8px;">${zoneText}</span>
+            </div>
+          </div>
+          <div class="subtitle" style="margin-bottom:8px;">${item.referenz ? 'Ref: ' + item.referenz.min + '–' + item.referenz.max : ''}</div>
+          <canvas id="${canvasId}" height="120" style="width:100%;"></canvas>
+        </div>
+      `;
+    }
+    html += '</div>';
+  }
+
+  container.innerHTML = html;
+
+  // Mini-Charts zeichnen
+  for (const items of Object.values(gruppen)) {
+    for (const item of items) {
+      const canvasId = `miniCanvas_${item.name.replace(/[^a-zA-Z0-9]/g, '_')}`;
+      zeichneMiniVerlauf(canvasId, item.werte, item.referenz);
+    }
+  }
+}
+
+function zeichneMiniVerlauf(canvasId, werte, referenz) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas || werte.length === 0) return;
+
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = canvas.offsetWidth * dpr;
+  canvas.height = 120 * dpr;
+  ctx.scale(dpr, dpr);
+  const W = canvas.offsetWidth;
+  const H = 120;
+
+  const padding = { top: 10, right: 20, bottom: 24, left: 40 };
+  const chartW = W - padding.left - padding.right;
+  const chartH = H - padding.top - padding.bottom;
+
+  const vals = werte.map(w => parseFloat(w.ergebnis)).filter(v => !isNaN(v));
+  const dates = werte.map(w => w.datum);
+  if (vals.length === 0) return;
+
+  let yMin, yMax;
+  if (referenz) {
+    const z = referenz.zonen;
+    yMin = Math.min(z.kritisch_tief * 0.9, Math.min(...vals) * 0.9);
+    yMax = Math.max(z.kritisch_hoch < 999 ? z.kritisch_hoch * 1.1 : Math.max(...vals) * 1.3, Math.max(...vals) * 1.1);
+    if (z.kritisch_tief === 0) yMin = 0;
+  } else {
+    yMin = Math.min(...vals) * 0.8;
+    yMax = Math.max(...vals) * 1.2;
+  }
+
+  function xPos(i) { return padding.left + (vals.length === 1 ? chartW / 2 : (i / (vals.length - 1)) * chartW); }
+  function yPos(v) { return padding.top + chartH - ((v - yMin) / (yMax - yMin)) * chartH; }
+
+  // Zonen
+  if (referenz) {
+    const z = referenz.zonen;
+    // Optimal
+    ctx.fillStyle = 'rgba(74, 222, 128, 0.06)';
+    const optTop = z.grenz_hoch < 999 ? yPos(z.grenz_hoch) : padding.top;
+    const optBottom = z.grenz_tief > 0 ? yPos(z.grenz_tief) : padding.top + chartH;
+    ctx.fillRect(padding.left, optTop, chartW, optBottom - optTop);
+
+    // Referenzlinien
+    ctx.setLineDash([3, 3]);
+    ctx.lineWidth = 0.5;
+    ctx.strokeStyle = 'rgba(74, 222, 128, 0.3)';
+    if (z.grenz_hoch < 999) {
+      ctx.beginPath(); ctx.moveTo(padding.left, yPos(z.grenz_hoch)); ctx.lineTo(W - padding.right, yPos(z.grenz_hoch)); ctx.stroke();
+    }
+    if (z.grenz_tief > 0) {
+      ctx.beginPath(); ctx.moveTo(padding.left, yPos(z.grenz_tief)); ctx.lineTo(W - padding.right, yPos(z.grenz_tief)); ctx.stroke();
+    }
+    ctx.setLineDash([]);
+  }
+
+  // Datenlinie
+  ctx.strokeStyle = '#f87171';
+  ctx.lineWidth = 2;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  vals.forEach((v, i) => {
+    if (i === 0) ctx.moveTo(xPos(i), yPos(v));
+    else ctx.lineTo(xPos(i), yPos(v));
+  });
+  ctx.stroke();
+
+  // Punkte
+  vals.forEach((v, i) => {
+    ctx.fillStyle = '#0f1117';
+    ctx.beginPath(); ctx.arc(xPos(i), yPos(v), 3, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#f87171';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(xPos(i), yPos(v), 3, 0, Math.PI * 2); ctx.stroke();
+  });
+
+  // X-Achse Datum
+  ctx.font = '9px sans-serif';
+  ctx.fillStyle = '#555';
+  ctx.textAlign = 'center';
+  dates.forEach((d, i) => {
+    if (d && (vals.length <= 6 || i % Math.ceil(vals.length / 5) === 0 || i === vals.length - 1)) {
+      const parts = d.split('-');
+      ctx.fillText(`${parts[2]}.${parts[1]}.${parts[0].slice(2)}`, xPos(i), H - 4);
+    }
+  });
+}
+
+async function zeigeVerlauf(wertName) {
+  const res = await fetch(`/api/laborwerte/verlauf/${encodeURIComponent(wertName)}?person=${currentPerson}`);
+  const { werte, referenz } = await res.json();
+
+  if (!werte.length) return;
+
+  // Info
+  document.getElementById('laborInfo').textContent = referenz ? `${referenz.beschreibung} | Einheit: ${referenz.einheit}` : '';
+
+  // Canvas zeichnen
+  zeichneVerlauf(werte, referenz, wertName);
+
+  // Interpretation
+  zeigeInterpretation(werte, referenz, wertName);
+
+  // Tabelle
+  zeigeTabelle(werte, referenz);
+}
+
+function zeichneVerlauf(werte, referenz, wertName) {
+  const container = document.getElementById('laborChart');
+  container.innerHTML = `
+    <div class="labor-chart-container">
+      <h3>${wertName}</h3>
+      <div class="subtitle">${referenz ? referenz.beschreibung + ' — Referenz: ' + referenz.min + '–' + referenz.max + ' ' + referenz.einheit : ''}</div>
+      <canvas id="verlaufCanvas" class="labor-canvas" height="320"></canvas>
+    </div>
+  `;
+
+  const canvas = document.getElementById('verlaufCanvas');
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+
+  // Canvas Größe
+  canvas.width = canvas.offsetWidth * dpr;
+  canvas.height = 320 * dpr;
+  ctx.scale(dpr, dpr);
+  const W = canvas.offsetWidth;
+  const H = 320;
+
+  const padding = { top: 20, right: 30, bottom: 40, left: 60 };
+  const chartW = W - padding.left - padding.right;
+  const chartH = H - padding.top - padding.bottom;
+
+  // Werte als Zahlen
+  const vals = werte.map(w => parseFloat(w.ergebnis)).filter(v => !isNaN(v));
+  const dates = werte.map(w => w.datum);
+
+  if (vals.length === 0) return;
+
+  // Y-Achse Bereich
+  let yMin, yMax;
+  if (referenz) {
+    const z = referenz.zonen;
+    yMin = Math.min(z.kritisch_tief * 0.9, Math.min(...vals) * 0.9);
+    yMax = Math.max(z.kritisch_hoch * 1.1, Math.max(...vals) * 1.1);
+    if (z.kritisch_tief === 0) yMin = 0;
+    if (z.kritisch_hoch >= 999) yMax = Math.max(...vals) * 1.3;
+  } else {
+    yMin = Math.min(...vals) * 0.8;
+    yMax = Math.max(...vals) * 1.2;
+  }
+
+  function xPos(i) { return padding.left + (vals.length === 1 ? chartW / 2 : (i / (vals.length - 1)) * chartW); }
+  function yPos(v) { return padding.top + chartH - ((v - yMin) / (yMax - yMin)) * chartH; }
+
+  // Hintergrund-Zonen zeichnen
+  if (referenz) {
+    const z = referenz.zonen;
+
+    // Kritisch hoch (rot)
+    if (z.kritisch_hoch < 999) {
+      ctx.fillStyle = 'rgba(248, 113, 113, 0.08)';
+      ctx.fillRect(padding.left, padding.top, chartW, yPos(z.kritisch_hoch) - padding.top);
+    }
+
+    // Grenzwertig hoch (gelb)
+    if (z.grenz_hoch < 999) {
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.08)';
+      const y1 = z.kritisch_hoch < 999 ? yPos(z.kritisch_hoch) : padding.top;
+      ctx.fillRect(padding.left, y1, chartW, yPos(z.grenz_hoch) - y1);
+    }
+
+    // Optimal (grün)
+    ctx.fillStyle = 'rgba(74, 222, 128, 0.08)';
+    const optTop = z.grenz_hoch < 999 ? yPos(z.grenz_hoch) : padding.top;
+    const optBottom = z.grenz_tief > 0 ? yPos(z.grenz_tief) : padding.top + chartH;
+    ctx.fillRect(padding.left, optTop, chartW, optBottom - optTop);
+
+    // Grenzwertig tief (gelb)
+    if (z.grenz_tief > 0) {
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.08)';
+      ctx.fillRect(padding.left, yPos(z.grenz_tief), chartW, yPos(z.kritisch_tief) - yPos(z.grenz_tief));
+    }
+
+    // Kritisch tief (rot)
+    if (z.kritisch_tief > 0) {
+      ctx.fillStyle = 'rgba(248, 113, 113, 0.08)';
+      ctx.fillRect(padding.left, yPos(z.kritisch_tief), chartW, padding.top + chartH - yPos(z.kritisch_tief));
+    }
+
+    // Referenzlinien
+    ctx.setLineDash([4, 4]);
+    ctx.lineWidth = 1;
+
+    if (z.grenz_hoch < 999) {
+      ctx.strokeStyle = 'rgba(74, 222, 128, 0.4)';
+      ctx.beginPath(); ctx.moveTo(padding.left, yPos(z.grenz_hoch)); ctx.lineTo(W - padding.right, yPos(z.grenz_hoch)); ctx.stroke();
+    }
+    if (z.grenz_tief > 0) {
+      ctx.strokeStyle = 'rgba(74, 222, 128, 0.4)';
+      ctx.beginPath(); ctx.moveTo(padding.left, yPos(z.grenz_tief)); ctx.lineTo(W - padding.right, yPos(z.grenz_tief)); ctx.stroke();
+    }
+    if (z.kritisch_hoch < 999) {
+      ctx.strokeStyle = 'rgba(248, 113, 113, 0.4)';
+      ctx.beginPath(); ctx.moveTo(padding.left, yPos(z.kritisch_hoch)); ctx.lineTo(W - padding.right, yPos(z.kritisch_hoch)); ctx.stroke();
+    }
+
+    ctx.setLineDash([]);
+
+    // Zone-Labels rechts
+    ctx.font = '10px sans-serif';
+    ctx.textAlign = 'right';
+    if (z.grenz_hoch < 999) {
+      ctx.fillStyle = '#4ade80';
+      ctx.fillText(z.grenz_hoch.toString(), W - 4, yPos(z.grenz_hoch) - 4);
+    }
+    if (z.grenz_tief > 0) {
+      ctx.fillStyle = '#4ade80';
+      ctx.fillText(z.grenz_tief.toString(), W - 4, yPos(z.grenz_tief) + 12);
+    }
+  }
+
+  // Grid
+  ctx.strokeStyle = '#2a2d3a';
+  ctx.lineWidth = 0.5;
+  const gridLines = 5;
+  for (let i = 0; i <= gridLines; i++) {
+    const y = padding.top + (i / gridLines) * chartH;
+    ctx.beginPath(); ctx.moveTo(padding.left, y); ctx.lineTo(W - padding.right, y); ctx.stroke();
+  }
+
+  // Y-Achse Beschriftung
+  ctx.font = '11px sans-serif';
+  ctx.fillStyle = '#666';
+  ctx.textAlign = 'right';
+  for (let i = 0; i <= gridLines; i++) {
+    const val = yMax - (i / gridLines) * (yMax - yMin);
+    const y = padding.top + (i / gridLines) * chartH;
+    ctx.fillText(val.toFixed(1), padding.left - 8, y + 4);
+  }
+
+  // Datenlinie
+  ctx.strokeStyle = '#f87171';
+  ctx.lineWidth = 2.5;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  vals.forEach((v, i) => {
+    const x = xPos(i), y = yPos(v);
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+
+  // Datenpunkte
+  vals.forEach((v, i) => {
+    const x = xPos(i), y = yPos(v);
+    ctx.fillStyle = '#0f1117';
+    ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#f87171';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.stroke();
+
+    // Wert über dem Punkt
+    ctx.font = '11px sans-serif';
+    ctx.fillStyle = '#e0e0e0';
+    ctx.textAlign = 'center';
+    ctx.fillText(v.toString(), x, y - 12);
+  });
+
+  // X-Achse Datum
+  ctx.font = '11px sans-serif';
+  ctx.fillStyle = '#666';
+  ctx.textAlign = 'center';
+  dates.forEach((d, i) => {
+    if (d) {
+      const parts = d.split('-');
+      const label = parts.length >= 2 ? `${parts[2]}.${parts[1]}.${parts[0].slice(2)}` : d;
+      ctx.fillText(label, xPos(i), H - 8);
+    }
+  });
+
+  // Crosshair bei Hover
+  canvas.addEventListener('mousemove', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+
+    // Nächsten Datenpunkt finden
+    let closest = 0, minDist = Infinity;
+    vals.forEach((v, i) => {
+      const dist = Math.abs(xPos(i) - mx);
+      if (dist < minDist) { minDist = dist; closest = i; }
+    });
+
+    if (minDist < 40) {
+      // Neu zeichnen (einfach: ganzen Canvas neu zeichnen wäre besser,
+      // aber für Performance erstmal Overlay)
+      canvas.style.cursor = 'crosshair';
+      canvas.title = `${dates[closest]}: ${vals[closest]} ${referenz ? referenz.einheit : ''}`;
+    }
+  });
+}
+
+function zeigeInterpretation(werte, referenz, wertName) {
+  const container = document.getElementById('laborInterpretation');
+  if (!referenz || werte.length === 0) {
+    container.innerHTML = '';
+    return;
+  }
+
+  const letzter = parseFloat(werte[werte.length - 1].ergebnis);
+  const z = referenz.zonen;
+
+  // Zone bestimmen
+  let zone, zoneClass, empfehlung;
+  if (letzter >= z.kritisch_hoch || (z.kritisch_tief > 0 && letzter <= z.kritisch_tief)) {
+    zone = 'KRITISCH';
+    zoneClass = 'interp-kritisch';
+    empfehlung = letzter > referenz.max ? referenz.empfehlung_hoch : referenz.empfehlung_tief;
+  } else if (letzter > z.grenz_hoch || (z.grenz_tief > 0 && letzter < z.grenz_tief)) {
+    zone = 'GRENZWERTIG';
+    zoneClass = 'interp-grenzwertig';
+    empfehlung = letzter > referenz.max ? referenz.empfehlung_hoch : referenz.empfehlung_tief;
+  } else {
+    zone = 'OPTIMAL';
+    zoneClass = 'interp-optimal';
+    empfehlung = 'Wert im Normalbereich.';
+  }
+
+  // Trend berechnen
+  let trend = '';
+  if (werte.length >= 2) {
+    const vorletzter = parseFloat(werte[werte.length - 2].ergebnis);
+    const diff = letzter - vorletzter;
+    const pct = ((diff / vorletzter) * 100).toFixed(1);
+    if (diff > 0) trend = `Anstieg um ${pct}% seit letzter Messung`;
+    else if (diff < 0) trend = `Rückgang um ${Math.abs(pct)}% seit letzter Messung`;
+    else trend = 'Unverändert seit letzter Messung';
+  }
+
+  container.innerHTML = `
+    <div class="interpretation-box">
+      <h4>Interpretation</h4>
+      <div class="interp-badge ${zoneClass}">${zone}</div>
+      <div class="interp-text">
+        <strong>${wertName}</strong> bei ${letzter} ${referenz.einheit}.
+        Referenzbereich: ${referenz.min}–${referenz.max} ${referenz.einheit}.<br>
+        ${empfehlung ? empfehlung + '<br>' : ''}
+        ${trend ? '<span style="color:#888">' + trend + '</span>' : ''}
+      </div>
+    </div>
+  `;
+}
+
+function zeigeTabelle(werte, referenz) {
+  const container = document.getElementById('laborTabelle');
+  if (werte.length === 0) { container.innerHTML = ''; return; }
+
+  const rows = [...werte].reverse().map(w => {
+    const val = parseFloat(w.ergebnis);
+    let cls = 'wert-optimal';
+    if (referenz) {
+      if (val > referenz.zonen.kritisch_hoch || val < referenz.zonen.kritisch_tief) cls = 'wert-kritisch';
+      else if (val > referenz.zonen.grenz_hoch || val < referenz.zonen.grenz_tief) cls = 'wert-grenzwertig';
+    }
+    const datum = w.datum ? w.datum.split('-').reverse().join('.') : '?';
+    return `<tr>
+      <td>${datum}</td>
+      <td class="${cls}" style="font-weight:600">${w.ergebnis}</td>
+      <td>${w.einheit || (referenz ? referenz.einheit : '')}</td>
+      <td>${w.referenz_min || (referenz ? referenz.min : '')} – ${w.referenz_max || (referenz ? referenz.max : '')}</td>
+      <td>${w.auffaellig ? '<span class="wert-kritisch">Auffällig</span>' : '<span class="wert-optimal">OK</span>'}</td>
+    </tr>`;
+  }).join('');
+
+  container.innerHTML = `
+    <table class="labor-table">
+      <thead><tr><th>Datum</th><th>Ergebnis</th><th>Einheit</th><th>Referenz</th><th>Status</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  `;
+}
+
+// ==================== ARCHIVIEREN ====================
+async function archivieren(id, name) {
+  if (!confirm(`"${name}" wirklich archivieren?\n\nDas Dokument wird aus der aktiven Liste entfernt, bleibt aber im Archiv sichtbar.`)) return;
+
+  await fetch(`/api/dokumente/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status: 'archiviert' })
+  });
+
+  // Aktive Ansicht neu laden
+  ladeDokumente();
+  ladeOrdner();
+  ladeStats();
+}
+
+// ==================== ARCHIV ====================
+async function ladeArchiv() {
+  const res = await fetch(`/api/dokumente?status=archiviert`);
+  const docs = await res.json();
+  const list = document.getElementById('archivList');
+
+  if (docs.length === 0) {
+    list.innerHTML = `<div class="empty-state">
+      <div style="font-size:36px; opacity:0.3">Archiv leer</div>
+      <p>Hier landen archivierte Dokumente</p>
+    </div>`;
+    return;
+  }
+
+  list.innerHTML = `
+    <div style="color:#888; font-size:13px; margin-bottom:16px;">
+      ${docs.length} archivierte${docs.length > 1 ? ' Dokumente' : 's Dokument'}
+    </div>
+    <div class="doc-list">
+      ${docs.map(doc => {
+        const icon = doc.dateiname.endsWith('.pdf') ? '\u{1F4C4}' : '\u{1F5BC}';
+        return `
+          <div class="doc-item" style="opacity:0.7" onclick="window.open('/api/dokumente/${doc.id}/datei')">
+            <div class="doc-icon">${icon}</div>
+            <div class="doc-info">
+              <div class="doc-name">${doc.dateiname || doc.dateiname_original}</div>
+              <div class="doc-meta">${doc.absender || ''} ${doc.datum ? '| ' + doc.datum : ''} ${doc.betrag ? '| ' + doc.betrag.toFixed(2) + ' EUR' : ''}</div>
+            </div>
+            ${doc.garantie_bis ? `<div class="doc-garantie">Garantie bis ${doc.garantie_bis.split('-').reverse().join('.')}</div>` : ''}
+            ${doc.kategorie_pfad ? `<div class="doc-kategorie">${doc.kategorie_pfad}</div>` : ''}
+            <button class="btn-edit" onclick="event.stopPropagation(); wiederherstellen(${doc.id});" title="Wiederherstellen">Wiederherstellen</button>
+            <div class="doc-status-badge badge-archiviert">archiviert</div>
+          </div>`;
+      }).join('')}
+    </div>`;
+}
+
+async function wiederherstellen(id) {
+  if (!confirm('Dokument wiederherstellen und zurück in die aktive Liste?')) return;
+  await fetch(`/api/dokumente/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status: 'analysiert' })
+  });
+  ladeArchiv();
+  ladeStats();
+}
+
+// ==================== ANALYSE STARTEN ====================
+async function analyseStarten(id) {
+  const btn = event.target;
+  btn.textContent = 'Analysiert...';
+  btn.disabled = true;
+  try {
+    const res = await fetch(`/api/dokumente/${id}/analyze`, { method: 'POST' });
+    const data = await res.json();
+    if (data.success) {
+      ladeDokumente();
+      ladeStats();
+    } else {
+      alert('Analyse fehlgeschlagen: ' + (data.error || 'Unbekannter Fehler'));
+      btn.textContent = 'Analysieren';
+      btn.disabled = false;
+    }
+  } catch (err) {
+    alert('Analyse fehlgeschlagen: ' + err.message);
+    btn.textContent = 'Analysieren';
+    btn.disabled = false;
+  }
+}
+
+// Initial laden
+ladeStats();
+</script>
+</body>
+</html>
